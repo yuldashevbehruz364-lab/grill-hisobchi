@@ -24,8 +24,6 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - uses: android-actions/setup-android@v3
-
       - name: Create Android project
         run: |
           mkdir -p app/src/main/assets
