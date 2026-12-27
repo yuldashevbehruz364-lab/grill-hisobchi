@@ -1,1 +1,167 @@
 
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grill hisobchi</title>
+<style>
+body{font-family:Arial;background:#171717;color:white;margin:0;padding:15px}
+h1{color:#ff9b35;text-align:center}
+section{background:#292929;padding:15px;border-radius:14px;margin:12px 0}
+input,select,button{box-sizing:border-box;width:100%;padding:13px;margin:5px 0;border:0;border-radius:9px;font-size:16px}
+button{background:#ef8522;color:white;font-weight:bold}
+button:active{opacity:.7}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+nav button{background:#424242}
+.hide{display:none}
+small{color:#bbb}
+.entry{padding:10px;border-bottom:1px solid #555;line-height:1.6}
+</style>
+</head>
+<body>
+<h1>🔥 Grill hisobchi</h1>
+<nav>
+<button onclick="show('kirim')">Xom kirim</button>
+<button onclick="show('pishirish')">Pishirish</button>
+<button onclick="show('sotuv')">Sotuv</button>
+<button onclick="show('dostavka')">Dastavka</button>
+<button onclick="show('olib')">O‘zi olib ketish</button>
+<button onclick="show('chiqit')">Chiqit</button>
+<button onclick="show('xarajat')">Xarajat</button>
+<button onclick="show('hisobot')">Hisobot</button>
+</nav>
+
+<section id="kirim" class="hide">
+<h2>Xom kirim</h2>
+<input id="raw" type="number" placeholder="Miqdor (kg)">
+<button onclick="add('kirim',val('raw'))">Kirim qilish</button>
+</section>
+
+<section id="pishirish" class="hide">
+<h2>Pishirish</h2>
+<input id="cook" type="number" placeholder="Pishirilgan dona">
+<button onclick="add('pishirish',val('cook'))">Saqlash</button>
+</section>
+
+<section id="sotuv" class="hide">
+<h2>Sotuv</h2>
+<select id="kind"><option>Butun</option><option>Yarimta</option></select>
+<input id="qty" type="number" placeholder="Soni">
+<input id="price" type="number" placeholder="Bir donasi narxi">
+<select id="pay"><option>Naqd</option><option>Karta</option></select>
+<button onclick="sale()">Sotuvni saqlash</button>
+</section>
+
+<section id="dostavka" class="hide">
+<h2>Dastavka</h2>
+<input id="customer" placeholder="Mijoz ismi">
+<input id="phone" type="tel" placeholder="Telefon raqami">
+<input id="address" placeholder="Manzil">
+<input id="order" placeholder="Buyurtma">
+<input id="amount" type="number" placeholder="Summa">
+<button onclick="delivery()">Buyurtma qo‘shish</button>
+</section>
+
+<section id="olib" class="hide">
+<h2>O‘zi olib ketish</h2>
+<input id="pickup" placeholder="Mijoz ismi">
+<input id="porder" placeholder="Buyurtma">
+<input id="pamount" type="number" placeholder="Summa">
+<button onclick="add('olib',val('pickup')+' | '+val('porder')+' | '+val('pamount'))">Saqlash</button>
+</section>
+
+<section id="chiqit" class="hide">
+<h2>Chiqit</h2>
+<input id="waste" placeholder="Chiqit miqdori va sababi">
+<button onclick="add('chiqit',val('waste'))">Saqlash</button>
+</section>
+
+<section id="xarajat" class="hide">
+<h2>Xarajat</h2>
+<input id="expense" placeholder="Nimaga sarflandi">
+<input id="cost" type="number" placeholder="Summa">
+<button onclick="expenseSave()">Saqlash</button>
+</section>
+
+<section id="hisobot" class="hide">
+<h2>Hisobot</h2>
+<select id="period" onchange="report()">
+<option value="day">Bugun</option>
+<option value="month">Shu oy</option>
+<option value="all">Hammasi</option>
+</select>
+<div id="summary"></div>
+</section>
+
+<section>
+<h2>Yozuvlar</h2>
+<div id="records"></div>
+</section>
+
+<script>
+const $=id=>document.getElementById(id);
+const val=id=>$(id).value.trim();
+let data=JSON.parse(localStorage.getItem('grillData')||'[]');
+function save(){
+localStorage.setItem('grillData',JSON.stringify(data));
+render();
+}
+function show(id){
+document.querySelectorAll('section[id]').forEach(s=>s.classList.add('hide'));
+$(id).classList.remove('hide');
+if(id==='hisobot')report();
+}
+function add(type,info,extra={}){
+if(!String(info).trim()||info==='0'){
+alert('Ma’lumot kiriting');return;
+}
+data.unshift({type,info,date:new Date().toISOString(),...extra});
+save();
+}
+function sale(){
+let q=Number(val('qty')),p=Number(val('price'));
+if(q<=0||p<=0){alert('Soni va narxni kiriting');return;}
+add('sotuv',val('kind')+' × '+q+' | '+val('pay'),{sum:q*p});
+}
+function delivery(){
+if(!val('customer')||!val('phone')||!val('address')){alert('Mijoz ma’lumotlarini kiriting');return;}
+add('dostavka',val('customer')+' | '+val('phone')+' | '+val('address')+' | '+val('order')+' | '+val('amount'),{status:'Kutilmoqda',sum:Number(val('amount'))||0});
+}
+function expenseSave(){
+add('xarajat',val('expense'),{sum:Number(val('cost'))||0});
+}
+function money(n){return n.toLocaleString('ru-RU')+' so‘m';}
+function status(i,s){data[i].status=s;save();}
+function render(){
+let root=$('records');root.replaceChildren();
+data.forEach((r,i)=>{
+let d=document.createElement('div');d.className='entry';
+let t=document.createElement('div');
+t.textContent=r.type+' — '+r.info+' '+(r.sum?money(r.sum):'')+' | '+new Date(r.date).toLocaleString();
+d.appendChild(t);
+if(r.type==='dostavka'){
+let st=document.createElement('p');st.textContent=r.status;d.appendChild(st);
+['Berildi','Berilmadi'].forEach(s=>{
+let b=document.createElement('button');b.textContent=s;b.onclick=()=>status(i,s);d.appendChild(b);
+});
+}
+root.appendChild(d);
+});
+report();
+}
+function report(){
+let now=new Date(),period=val('period'),income=0,expense=0;
+data.forEach(r=>{
+let d=new Date(r.date);
+if(period==='day'&&d.toDateString()!==now.toDateString())return;
+if(period==='month'&&(d.getMonth()!==now.getMonth()||d.getFullYear()!==now.getFullYear()))return;
+if(r.type==='sotuv')income+=r.sum||0;
+if(r.type==='xarajat')expense+=r.sum||0;
+});
+$('summary').textContent='Sotuv: '+money(income)+' | Xarajat: '+money(expense)+' | Farq: '+money(income-expense);
+}
+render();
+</script>
+</body>
+</html>
