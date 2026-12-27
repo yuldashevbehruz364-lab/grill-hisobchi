@@ -79,10 +79,10 @@ xarajat:'Xarajat'
 
 let data=JSON.parse(localStorage.getItem('grillData')||'[]');
 let current='',editing=-1;
-
 function save(){
 localStorage.setItem('grillData',JSON.stringify(data));
 render();
+window.dispatchEvent(new Event('grill-save'));
 }
 
 function stock(exclude=-1){
@@ -357,6 +357,65 @@ root.appendChild(box);
 report();
 }
 render();
+</script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+<script>
+(async function(){
+try {
+firebase.initializeApp({
+apiKey:"AIzaSyDD5w5XCoEmPvIDAD08KaUtSk2OOtnGy2w",
+authDomain:"grill-hisobchi.firebaseapp.com",
+databaseURL:"https://grill-hisobchi-default-rtdb.firebaseio.com",
+projectId:"grill-hisobchi",
+storageBucket:"grill-hisobchi.firebasestorage.app",
+messagingSenderId:"750200161177",
+appId:"1:750200161177:web:651eb1cfc0a7604d268908"
+});
+
+const auth = firebase.auth();
+await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+
+const email = prompt("Firebase email manzilingiz:");
+if(!email) return;
+const password = prompt("Firebase parolingiz:");
+if(!password) return;
+
+await auth.signInWithEmailAndPassword(email,password);
+
+const ref = firebase.database().ref("grillData");
+const snap = await ref.once("value");
+
+if(snap.exists()){
+if(data.length && !confirm("Bulutdagi hisoblarni yuklaysizmi? Telefonda boshqa yozuvlar bo‘lsa, ular almashtiriladi.")) return;
+data = snap.val();
+localStorage.setItem("grillData",JSON.stringify(data));
+render();
+} else if(data.length){
+if(!confirm("Telefondagi hisoblarni Firebase’ga yuboraymi?")) return;
+await ref.set(data);
+}
+
+let ready = true;
+ref.on("value",function(s){
+if(!ready || !s.exists()) return;
+data = s.val();
+localStorage.setItem("grillData",JSON.stringify(data));
+render();
+},function(e){alert("Sinxronlash xatosi: "+e.message);});
+
+window.addEventListener("grill-save",function(){
+if(ready) ref.set(data).catch(function(e){
+alert("Saqlashda xato: "+e.message);
+});
+});
+
+alert("Firebase ulandi!");
+} catch(e){
+alert("Firebase xatosi: "+e.message);
+}
+})();
 </script>
 </body>
 </html>
